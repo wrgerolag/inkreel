@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+.env
+.env.*
+
+# Node / 前端构建产物
+node_modules/
+web/node_modules/
+web/dist/
+*.tsbuildinfo
+
+# 本地运行数据与生成物
+.data/
+artifacts/
+outputs/
+work/
+*.db
+*.sqlite3
+
+# 编辑器、系统与智能体工作记录
+.vscode/
+.idea/
+.DS_Store
+.workbuddy/

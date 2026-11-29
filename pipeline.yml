@@ -1,0 +1,56 @@
+# 织影 InkReel 项目配置（schema v2，总体设计 v2.2 §7）
+# 模型名/引擎名只出现在此文件与插件 manifest，内核代码零模型名（能力路由）。
+# 分层：默认值 < 项目配置 < 本次运行覆盖；映射递归合并，标量/列表整体替换。
+# 相对路径以本文件所在目录为基准；生效配置快照（含解析后路径与摘要）进入运行记录。
+schema_version: 2
+
+project:
+  name: 雪夜灯客
+  # id: 稳定目录 ID，创建项目时生成；显示名称可含中文与空格
+
+mode: comic                # comic | video | dual（默认新项目为 comic）
+
+sources: []                # [{kind: novel|comic, path: 相对路径}]
+
+# 能力需求：核心参数只有功能与资源需求；后端地址/模型路径属于 plugin_options
+capabilities:
+  llm: {need: llm}
+  image: {need: image.anime, max_vram_gb: 8}
+  tts: {need: tts}
+  typeset: {need: typeset}
+  video: {need: video}
+
+# 插件登记：development 预设仅 mock；硬件升级后改 execution.preset: local 并在此登记真引擎
+plugins:
+  - mock-llm
+  - mock-image
+  - mock-tts
+  - mock-typesetter
+  - mock-video
+
+plugin_options: {}         # 例：ollama: {base_url: ..., model: ...}（凭据用本地引用，不入清单）
+
+execution:
+  preset: development      # development（仅模拟引擎）| local（本地已安装真实插件）
+  max_attempts_per_object: 3
+  max_parallel_heavy: 1    # 单 GPU 重任务串行
+  fps: 25                  # 统一内部时间线帧率
+  audio_sample_rate: 48000
+  budgets: {}              # time_s / disk_gb / remote_cost，任一耗尽保留有效结果并暂停
+
+gates:
+  auto_mode: false         # 手动模式每步停；自动模式仅在已批准预算内继续
+  always_confirm: [S3, C3, V3]   # 内容/预算确认与成品审看不可静默跳过（非内容审核）
+
+canvas:
+  strategy: reuse_when_fit # reuse_when_fit | video_primary | comic_primary | dual_full
+  comic: {page_ratio: "3:4"}
+  video: {ratio: "16:9", resolution: 1080p}
+
+outputs:
+  dir: outputs
+
+storage:
+  artifacts_dir: artifacts
+  db_path: project.db
+  work_dir: work

@@ -1,0 +1,14 @@
+你是分镜助手。基于以下剧本生成分镜/分格表。分格即 duration 为 0 的镜头，与视频镜头共用同一数据结构。
+
+剧本：
+${script}
+
+角色簿（跨批一致性锚点，镜头中的角色名须与此一致）：
+${character_book}
+
+${batch_context}
+
+请输出一个 JSON 数组，每个镜头字段为：
+{"id": "sh1", "scene_id": "sc1", "description": "画面构图描述", "dialogue": ["台词"], "emotion": "情绪", "camera": "景别/运镜", "duration": 0, "characters": ["角色名"]}
+
+要求：镜头按叙事顺序；漫画分格 duration 填 0，视频镜头填预估秒数；角色名严格引用角色簿。只输出 JSON 数组，不要额外解释。

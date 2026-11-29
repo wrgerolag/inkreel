@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>织影 InkReel · Harness 页面原型 v2（视频 × 漫画双模式）</title>
+<style>
+  :root{
+    --accent:#4D6BFE; --accent-soft:#eef2ff;
+    --bg:#f6f7fb; --panel:#ffffff; --line:#e5e8f0;
+    --text:#1f2430; --muted:#6b7280; --faint:#9aa3b2;
+    --ok:#2f9e44; --ok-soft:#e6f6ea; --warn:#e8590c; --warn-soft:#fff1e6;
+    --idle:#c3cad6; --teal:#0ea5a4; --teal-soft:#e1f5ee;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+       background:var(--bg);color:var(--text);font-size:14px;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+
+  /* ── 顶栏 ── */
+  header{height:52px;background:var(--panel);border-bottom:1px solid var(--line);
+         display:flex;align-items:center;gap:14px;padding:0 18px;flex-shrink:0}
+  .logo{font-weight:700;font-size:16px;color:var(--accent);display:flex;align-items:center;gap:8px}
+  .logo .dot{width:22px;height:22px;border-radius:6px;background:var(--accent);color:#fff;
+             display:flex;align-items:center;justify-content:center;font-size:12px}
+  .proj{color:var(--muted)}
+  .mode{display:flex;background:#eef0f6;border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px}
+  .seg{padding:4px 12px;border-radius:7px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none}
+  .seg.on{background:#fff;color:var(--accent);font-weight:600}
+  .tabs{display:flex;gap:4px;margin-left:12px}
+  .tab{padding:6px 14px;border-radius:8px;cursor:pointer;color:var(--muted);user-select:none}
+  .tab:hover{background:var(--accent-soft)}
+  .tab.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .gpu{margin-left:auto;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .gpu b{color:var(--text);font-weight:600}
+  .pulse{width:8px;height:8px;border-radius:50%;background:var(--ok);animation:pl 1.6s infinite}
+  @keyframes pl{0%,100%{opacity:1}50%{opacity:.35}}
+
+  .body{display:flex;flex:1;min-height:0}
+
+  /* ── 侧栏：流水线 ── */
+  aside{width:230px;background:var(--panel);border-right:1px solid var(--line);
+        display:flex;flex-direction:column;flex-shrink:0}
+  .side-title{padding:14px 16px 8px;font-size:12px;color:var(--faint);letter-spacing:1px}
+  .side-title b{color:var(--teal);font-weight:600}
+  .step{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;border-left:3px solid transparent}
+  .step:hover{background:var(--bg)}
+  .step.on{background:var(--accent-soft);border-left-color:var(--accent)}
+  .step .num{font-size:11px;color:var(--faint);width:20px}
+  .step .name{flex:1}
+  .badge{font-size:11px;padding:2px 8px;border-radius:99px}
+  .b-done{background:var(--ok-soft);color:var(--ok)}
+  .b-wait{background:var(--warn-soft);color:var(--warn)}
+  .b-run{background:var(--accent-soft);color:var(--accent)}
+  .b-idle{background:#f0f2f7;color:var(--idle)}
+  .side-foot{margin-top:auto;padding:14px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+  .side-foot label{display:flex;align-items:center;gap:8px;cursor:pointer}
+  .ver{margin-top:8px;color:var(--faint)}
+
+  /* ── 主区 ── */
+  main{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+  .step-head{padding:18px 24px 0}
+  .step-head h2{font-size:17px;display:flex;align-items:center;gap:10px}
+  .step-head .desc{color:var(--muted);margin-top:6px;font-size:13px}
+  .progress{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:var(--muted)}
+  .bar{flex:1;max-width:360px;height:6px;border-radius:99px;background:#eef0f6;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+
+  .stage{flex:1;overflow:auto;padding:18px 24px}
+
+  /* 预览物 */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .thumb{height:120px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;letter-spacing:1px}
+  .card .meta{padding:10px 12px}
+  .card .meta .t{font-weight:600;font-size:13px}
+  .card .meta .s{color:var(--muted);font-size:12px;margin-top:3px}
+  .card .ops{display:flex;gap:6px;padding:0 12px 12px}
+  .chip{font-size:11px;padding:3px 9px;border-radius:7px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--muted)}
+  .chip:hover{border-color:var(--accent);color:var(--accent)}
+  .chip.lock{border-color:var(--ok);color:var(--ok);background:var(--ok-soft)}
+  .chip.teal{border-color:var(--teal);color:var(--teal);background:var(--teal-soft)}
+
+  .doc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 22px;line-height:1.9;max-width:760px}
+  .doc h4{margin:10px 0 4px;color:var(--accent)}
+  .doc .chip{display:inline-block;margin-top:10px}
+  .bubble{display:inline-block;border:1.5px solid #1f2430;background:#fff;border-radius:18px;
+          padding:8px 14px;margin:8px 8px 0 0;font-size:13px}
+  .bubble.tail{border-radius:18px 18px 4px 18px;background:var(--accent-soft);border-color:var(--accent)}
+  .shot-row{display:flex;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+            padding:12px 14px;margin-bottom:10px;align-items:flex-start;max-width:860px}
+  .shot-no{width:44px;height:44px;border-radius:10px;background:var(--accent-soft);color:var(--accent);
+           display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+  .shot-info{flex:1;font-size:13px}
+  .shot-info .tagline{color:var(--muted);font-size:12px;margin-top:2px}
+  .shot-dur{font-size:12px;color:var(--muted);background:#f0f2f7;border-radius:7px;padding:3px 8px}
+
+  /* 审批门 */
+  .gate{margin:18px 24px;background:var(--panel);border:1px solid #ffd8a8;border-left:4px solid var(--warn);
+        border-radius:12px;padding:16px 18px;flex-shrink:0}
+  .gate h3{font-size:14px;color:var(--warn);display:flex;align-items:center;gap:8px}
+  .gate p{color:var(--muted);font-size:12px;margin-top:4px}
+  .gate textarea{width:100%;margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+                 font:inherit;resize:vertical;min-height:56px;outline:none}
+  .gate textarea:focus{border-color:var(--accent)}
+  .gate .acts{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+  .btn{border:none;border-radius:9px;padding:8px 16px;font:inherit;font-size:13px;cursor:pointer}
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--muted)}
+  .btn.ghost:hover{color:var(--accent);border-color:var(--accent)}
+  .btn.ok{background:var(--ok);color:#fff}
+  .gate.done{border-color:var(--ok);border-left-color:var(--ok)}
+  .gate.done h3{color:var(--ok)}
+
+  /* 轨迹 */
+  .trace{border-top:1px solid var(--line);background:var(--panel);flex-shrink:0;transition:height .25s;height:34px;overflow:hidden}
+  .trace.open{height:150px;overflow:auto}
+  .trace-head{padding:8px 24px;font-size:12px;color:var(--muted);cursor:pointer;display:flex;gap:8px;align-items:center;position:sticky;top:0;background:var(--panel)}
+  .trace-log{padding:2px 24px 12px;font-family:Consolas,monospace;font-size:12px;color:var(--muted)}
+  .trace-log div{padding:2px 0;border-bottom:1px dashed #f0f2f7}
+  .trace-log b{color:var(--accent);font-weight:600}
+
+  /* 插件页 */
+  .plug{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:12px;
+        display:flex;align-items:center;gap:14px;max-width:760px}
+  .plug .pn{font-weight:600}
+  .plug .pd{font-size:12px;color:var(--muted)}
+  .plug select{margin-left:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;color:var(--text);outline:none}
+  .lic{font-size:11px;padding:2px 8px;border-radius:6px;background:#f0f2f7;color:var(--muted);white-space:nowrap}
+  .lic.nc{background:var(--warn-soft);color:var(--warn)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><span class="dot">织</span>织影 InkReel</div>
+  <div class="proj">项目：《雪夜灯客》</div>
+  <div class="mode">
+    <span class="seg on" data-mode="video">视频成片</span>
+    <span class="seg" data-mode="comic">漫画成片</span>
+  </div>
+  <div class="tabs">
+    <div class="tab on" data-tab="work">工作台</div>
+    <div class="tab" data-tab="plugin">插件 · 模型后端</div>
+    <div class="tab" data-tab="trace-tab">轨迹</div>
+  </div>
+  <div class="gpu"><span class="pulse"></span><b>RTX 4090</b> 显存 18.2 / 24 GB · 本地模式 · 数据不出机</div>
+</header>
+
+<div class="body">
+  <aside>
+    <div class="side-title">流水线 PIPELINE · <b id="side-mode">视频分支</b></div>
+    <div id="steps"></div>
+    <div class="side-foot">
+      <label><input type="checkbox" id="auto"> 自动模式（跳过全部审批门，风险自担）</label>
+      <div class="ver">原型 v2.1 · 双模式 · 项目版本 v0.4</div>
+    </div>
+  </aside>
+
+  <main id="view-work">
+    <div class="step-head">
+      <h2 id="st-title"></h2>
+      <div class="desc" id="st-desc"></div>
+      <div class="progress"><span id="st-prog-text"></span><div class="bar"><i id="st-bar"></i></div></div>
+    </div>
+    <div class="stage" id="stage"></div>
+    <div class="gate" id="gate">
+      <h3 id="gate-title">⏸ 审批门 — 本步骤已暂停，等待你的预览与建议</h3>
+      <p id="gate-hint">直接用自然语言给建议即可，我会先给出修订计划，确认后再执行，不会浪费算力。</p>
+      <textarea id="fb" placeholder="例如：女主发型改成银白色长直发，重抽第 3 张；场景图整体再暗一点"></textarea>
+      <div class="acts">
+        <button class="btn primary" onclick="applyFeedback()">按建议修订</button>
+        <button class="btn primary" id="btn-confirm" style="display:none;background:var(--ok)" onclick="confirmPlan()">✓ 确认执行修订计划</button>
+        <button class="btn ghost" onclick="logAct('重跑失败项（缓存命中 5，跳过）')">仅重跑失败项</button>
+        <button class="btn ok" onclick="lockStep()">锁定并进入下一步</button>
+      </div>
+    </div>
+    <div class="trace" id="trace">
+      <div class="trace-head" onclick="document.getElementById('trace').classList.toggle('open')">
+        ▸ 轨迹 Trajectory（append-only，可回放）— 点击展开/收起
+      </div>
+      <div class="trace-log" id="trace-log"></div>
+    </div>
+  </main>
+
+  <main id="view-plugin" style="display:none">
+    <div class="step-head"><h2>插件 · 模型后端</h2>
+      <div class="desc">借鉴 DeepSeek Harness「Everything is a plugin」：引擎与模型全部可插拔，pipeline.yml 一处切换。以下为按流水线角色整理的推荐矩阵（仅展示，不自动下载）。</div>
+    </div>
+    <div class="stage" id="plug-stage"></div>
+  </main>
+</div>
+
+<script>
+let mode="video";
+let steps;
+const state={cur:3,locked:[0,1,2]};
+
+/* ── 视频分支（v1 七步） ── */
+const stepsVideo=[
+ {n:"01",name:"导入与解析",st:"done",desc:"已解析小说 12 章，共 3.1 万字；切分出 86 个场景事件。",prog:100,kind:"chapters"},
+ {n:"02",name:"剧本改编",st:"done",desc:"事件表 → 剧本：9 场 / 34 句台词 / 11 段旁白。",prog:100,kind:"script"},
+ {n:"03",name:"分镜表",st:"done",desc:"68 个镜头 · 预计成片 6 分 40 秒（目标 5~8 分钟 ✓）",prog:100,kind:"shots"},
+ {n:"04",name:"角色与场景资产",st:"wait",desc:"立绘三视图与场景概念图；资产层与漫画分支共享（一次锁定，双分支引用）。",prog:75,kind:"chars"},
+ {n:"05",name:"关键帧生成",st:"run",desc:"将为 68 个镜头生成首帧 / 末帧（ControlNet 构图 + 角色参考注入）。",prog:30,kind:"frames"},
+ {n:"06",name:"视频片段",st:"idle",desc:"四档混合策略：L0 静态样片 / L1 FFmpeg 运镜 / L2 深度视差 / L3 I2V（Wan2.2 · FramePack · LongCat）。",prog:0,kind:"clips"},
+ {n:"07",name:"配音与合成",st:"idle",desc:"GPT-SoVITS 音色克隆 + BGM ducking + ASS 字幕 + FFmpeg 合成导出。",prog:0,kind:"final"},
+];
+
+/* ── 漫画分支（集成新增） ── */
+const stepsComic=[
+ {n:"01",name:"导入解析",st:"done",desc:"小说 12 章解析完成；长篇分卷滑窗摘要 + 全局角色簿，跨卷一致性锚点就绪。",prog:100,kind:"c-parse"},
+ {n:"02",name:"故事分析与视觉设定",st:"done",desc:"事件图谱 86 节点；风格锁定：赛璐璐动漫；角色资产 3 组（与视频分支共享）。",prog:100,kind:"c-visual"},
+ {n:"03",name:"分镜/分格表",st:"done",desc:"42 页 · 188 格；分格 = 时长为 0 的镜头，与视频镜头同构，一次分镜两分支复用。",prog:100,kind:"c-board"},
+ {n:"04",name:"分格图像生成",st:"wait",desc:"NoobAI-XL 生成 + ControlNet 构图约束 + 角色参考注入；合格率 87%，9 格待重抽。",prog:88,kind:"c-gen"},
+ {n:"05",name:"质量审查",st:"idle",desc:"角色一致性比对 + 手部/面部缺陷检测，不合格格自动打回重抽队列。",prog:0,kind:"c-qc"},
+ {n:"06",name:"排版与对白文字",st:"idle",desc:"气泡留白检测 → 自动布点 → 中文直排/横排烘焙（后期排版层，不用模型渲染文字）。",prog:0,kind:"c-type"},
+ {n:"07",name:"页面合成与导出",st:"idle",desc:"拼页/翻页预览 → PNG 长图 · PDF · 分格包；可一键移交视频分支做 L1 动态化。",prog:0,kind:"c-page"},
+];
+steps=stepsVideo;
+
+const badgeMap={done:["b-done","✓ 已锁定"],wait:["b-wait","⏸ 等待建议"],run:["b-run","▶ 生成中"],idle:["b-idle","○ 未开始"]};
+
+function renderSteps(){
+  const box=document.getElementById("steps");box.innerHTML="";
+  steps.forEach((s,i)=>{
+    const [cls,txt]=badgeMap[s.st];
+    const d=document.createElement("div");
+    d.className="step"+(i===state.cur?" on":"");
+    d.innerHTML=`<span class="num">${s.n}</span><span class="name">${s.name}</span><span class="badge ${cls}">${txt}</span>`;
+    d.onclick=()=>{state.cur=i;renderAll();};
+    box.appendChild(d);
+  });
+}
+const C={A:"#4D6BFE",B:"#7c5cd6",C:"#0ea5a4",D:"#e8590c",E:"#2f9e44",F:"#d6336c"};
+
+function stageHTML(s){
+  if(s.kind==="chapters"){
+    return `<div class="doc"><h4>事件表（每章一行，借鉴 Toonflow 方法）</h4>
+      第 1 章｜少年在雪夜捡到一盏会呼吸的纸灯，灯里住着前朝守灯人｜主角｜主线·羁绊｜好奇｜预估 40s<br>
+      第 2 章｜守灯人讲述灯灭之夜，全城灯火一夜熄灭的往事｜双主角｜主线·悬念｜压抑｜预估 55s<br>
+      第 3 章｜少年决定在天亮前把灯送回城北钟楼｜主角｜主线·决意｜坚定｜预估 45s
+      <p style="color:var(--muted);font-size:12px;margin-top:8px">✎ 可合并/拆分场景、修正 OCR/切分错误，也可指定只改编第几章到第几章。</p></div>`;
+  }
+  if(s.kind==="script"){
+    return `<div class="doc"><h4>第 1 场 · 雪巷 · 夜</h4>
+      旁白：那年冬天来得比往年都早。<br>
+      少年（缩着脖子）：……什么声音？<br>
+      <h4>第 2 场 · 灯下 · 夜</h4>
+      守灯人：灯灭了，夜就再也没有尽头。<br>
+      少年：那我把灯点回去。<p style="color:var(--muted);font-size:12px;margin-top:8px">✎ 直接改文字，或在下方建议框写"旁白再冷一点/台词删到每场 3 句以内"。</p></div>`;
+  }
+  if(s.kind==="shots"){
+    const rows=[
+      [1,"雪巷远景，少年独行，路灯忽明忽暗","大远景 / 缓推","5s"],
+      [2,"特写：纸灯在少年掌心亮起","特写 / 固定","4s"],
+      [3,"守灯人自灯影中浮现，二人对视","中景 / 环绕","8s"],
+      [4,"少年攥紧纸灯，转身奔向钟楼方向","中近景 / 跟拍","6s"]];
+    return rows.map(r=>`<div class="shot-row"><div class="shot-no">${r[0]}</div>
+      <div class="shot-info"><b>${r[1]}</b><div class="tagline">${r[2]} · 转场：硬切</div></div>
+      <div class="shot-dur">${r[3]}</div></div>`).join("")+
+      `<div style="color:var(--muted);font-size:12px">总片长 = Σ镜头时长，改任意镜头时长，预计成片即时更新。</div>`;
+  }
+  if(s.kind==="chars"){
+    const cards=[["少女·阿灯","三视图 / 正·侧·背",C.A],["守灯人","三视图 / 正·侧·背",C.B],["反派·夜巡","半身设定",C.C],["雪巷场景","概念图 · 夜",C.D],["钟楼场景","概念图 · 破晓",C.E],["纸灯道具","道具三视图",C.F]];
+    return `<div class="grid">`+cards.map((c,i)=>`<div class="card">
+      <div class="thumb" style="background:${c[2]}">${c[0]}</div>
+      <div class="meta"><div class="t">${c[0]}</div><div class="s">${c[1]} · v${i<3?3:1} · 资产ID char:${c[0].split("·")[0]}@v${i<3?3:1}</div></div>
+      <div class="ops"><span class="chip" onclick="logAct('重抽：${c[0]}（新增 v${i+4}）')">重抽</span>
+      <span class="chip lock" onclick="logAct('锁定：${c[0]}（广播到 C/V 两分支）')">已锁定</span></div></div>`).join("")+`</div>`;
+  }
+  if(s.kind==="frames"){
+    const names=["S01 首帧","S01 末帧→S02 首帧","S02 末帧","S03 首帧","S03 末帧","S04 首帧"];
+    const cols=[C.A,C.B,C.C,C.D,C.E,C.F];
+    return `<div class="grid">`+names.map((n,i)=>`<div class="card">
+      <div class="thumb" style="background:${cols[i]}">关键帧</div>
+      <div class="meta"><div class="t">${n}</div><div class="s">${i===1?"首尾帧链：与下一镜头共享末帧":"ControlNet·depth + IP-Adapter·阿灯"}</div></div>
+      <div class="ops"><span class="chip" onclick="logAct('重抽 ${n}')">重抽</span><span class="chip" onclick="logAct('局部重绘 ${n}')">局部重绘</span></div></div>`).join("")+`</div>`;
+  }
+  if(s.kind==="clips"){
+    return `<div class="grid">`+["S01 · L3 Wan2.2-I2V · 5s","S02 · L3 Wan2.2-I2V · 4s","S03 长镜头 · L3 FramePack · 32s","S05 静场 · L1 FFmpeg 运镜 · 6s","S06 静场 · L2 深度视差 · 8s","S03→S04 续写 · L3 LongCat · 18s"].map((n,i)=>
+      `<div class="card"><div class="thumb" style="background:${[C.A,C.C,C.B,C.E,C.F,C.D][i]};font-size:12px">${i<3?"▶ L3 生成":"▶ L1/L2 动态化"}</div>
+      <div class="meta"><div class="t">${n}</div><div class="s">${i<3?(i===2?"固定上下文·抗漂移":"末帧条件衔接上一镜头"):"纯 CPU / 轻量 GPU · 低成本档"}</div></div>
+      <div class="ops"><span class="chip" onclick="logAct('重跑 ${n}（换运动 prompt/seed）')">重跑</span><span class="chip" onclick="logAct('预览连播（相邻镜头）')">连播</span></div></div>`).join("")+`</div>`;
+  }
+  if(s.kind==="final"){
+    return `<div class="doc"><h4>合成清单（FFmpeg，可复现）</h4>
+      · 68 段片段 → concat（硬切/叠化 4 处）<br>· 34 句台词 → GPT-SoVITS「阿灯声线 v2」+「守灯人声线 v1」<br>
+      · BGM《雪落长街》-18dB，说话段自动 ducking 至 -32dB<br>· ASS 字幕烧录 · 响度 loudnorm -14 LUFS<br>
+      · 输出：《雪夜灯客》第1集_1080p.mp4（6:40）
+      <p style="color:var(--muted);font-size:12px;margin-top:8px">全片预览播放器 + 时间轴位于此处（原型中以清单代替）。</p></div>`;
+  }
+  /* ── 漫画分支 ── */
+  if(s.kind==="c-parse"){
+    return `<div class="doc"><h4>长篇小说处理（分卷滑窗 + 全局角色簿）</h4>
+      · 分卷滑窗摘要：每卷 2 万字窗口，滚动携带前情摘要，避免长文遗忘<br>
+      · 全局角色簿：姓名 / 外貌 / 关系 / 伏笔账本，跨卷一致性锚点<br>
+      · 事件表（每章一行）：<br>
+      第 1 章｜少年雪夜捡到会呼吸的纸灯｜好奇｜预估 40s<br>
+      第 2 章｜守灯人讲述灯灭之夜｜压抑｜预估 55s
+      <p style="color:var(--muted);font-size:12px;margin-top:8px">✎ 漫画原文（cbz/zip）同样在此步完成切格与 OCR，两条输入路径汇合。</p></div>`;
+  }
+  if(s.kind==="c-visual"){return stageHTML({kind:"chars"});}
+  if(s.kind==="c-board"){
+    const rows=[
+      ["P3-1","雪巷远景，少年独行，路灯忽明忽暗","竖格 / 大远景","页3"],
+      ["P3-2","特写：纸灯在少年掌心亮起","特写 / 固定","页3"],
+      ["P5-1","守灯人自灯影中浮现，二人对视","中景 / 跨页大格","页5"],
+      ["P7-1","少年攥紧纸灯，转身奔向钟楼","中近景 / 斜格","页7"]];
+    return rows.map(r=>`<div class="shot-row"><div class="shot-no" style="font-size:12px">${r[0]}</div>
+      <div class="shot-info"><b>${r[1]}</b><div class="tagline">${r[2]} · 对白气泡预留</div></div>
+      <div class="shot-dur">${r[3]}</div></div>`).join("")+
+      `<div style="color:var(--muted);font-size:12px">双指标（v2.1 §13.8）：格数 188 · 页数 42（漫画）｜预计片长 6:40（视频）—— dual 模式下两项对照调整，S3 一次锁定。锁定后将触发 TTS 试读，以实测音频时长反推台词镜头时长。</div>`;
+  }
+  if(s.kind==="c-gen"){
+    const ps=[["P3·格1","雪巷大远景 · 竖格",C.A],["P3·格2","纸灯亮起 · 特写",C.B],["P5·格1","守灯人自灯影浮现",C.C],["P7·格2","奔跑跟格 · 斜格",C.D],["P9·格1","钟楼仰望 · 大格",C.E],["P12·格3","对视 · 双气泡留白",C.F]];
+    return `<div class="grid">`+ps.map((p,i)=>`<div class="card">
+      <div class="thumb" style="background:${p[2]}">分格</div>
+      <div class="meta"><div class="t">${p[0]}</div><div class="s">${p[1]} · NoobAI-XL + IP-Adapter·阿灯</div></div>
+      <div class="ops"><span class="chip" onclick="logAct('重抽 ${p[0]}')">重抽</span><span class="chip" onclick="logAct('局部重绘 ${p[0]}')">局部重绘</span><span class="chip teal" onclick="logAct('回填为视频关键帧：${p[0]}')">回填视频帧</span></div></div>`).join("")+`</div>`;
+  }
+  if(s.kind==="c-qc"){
+    return `<div class="doc"><h4>质量审查清单（S5 内嵌质检子步）</h4>
+      · 角色一致性比对（与资产层参考图相似度）：通过率 <b style="color:var(--ok)">87%</b><br>
+      · 缺陷检测：手部异常 3 格 · 面部崩坏 1 格 · 构图偏差 2 格<br>
+      · 不合格格已自动打回分格生成队列，合格格进入排版
+      <span class="chip" onclick="logAct('打回 6 个不合格格 → 重抽队列')">打回重抽</span>
+      <span class="chip lock" onclick="logAct('放行 182 个合格格 → 排版')">放行合格格</span></div>`;
+  }
+  if(s.kind==="c-type"){
+    return `<div class="doc"><h4>排版与对白文字（后期排版层，非模型渲染）</h4>
+      · 气泡留白检测：定位分格空白区 → 自动布点，重叠时人工微调<br>
+      · 中文支持直排 / 横排；字体与描边可配；导出烘焙进 PNG，无需再改图<br>
+      · 模型渲染文字（FLUX.1-schnell）仅作英文短句实验特性，默认关闭<br><br>
+      <div class="bubble">灯灭了，夜就再也没有尽头。</div>
+      <div class="bubble tail">那我把灯点回去。</div>
+      <p style="color:var(--muted);font-size:12px;margin-top:10px">✎ 预览中可直接拖动气泡位置（原型以样式示意）。</p></div>`;
+  }
+  if(s.kind==="c-page"){
+    return `<div class="doc"><h4>页面合成与导出</h4>
+      · 拼页：42 页 · 翻页预览位于此处（原型以清单示意）<br>
+      · 导出：PNG 长图 · PDF（42 页）· 分格原图包（含提示词与种子，可复现）<br>
+      · 互通桥：成品页可移交视频分支 → L1 FFmpeg 运镜动态化，零额外 GPU 成本<br>
+      <span class="chip teal" onclick="logAct('移交 42 页 → 视频分支 L1 动态化队列')">移交视频分支</span>
+      <span class="chip lock" onclick="logAct('导出：雪夜灯客_第1话.pdf（42页）')">导出 PDF</span>
+      <p style="color:var(--muted);font-size:12px;margin-top:10px">✎ 也可仅导出封面图 / 单页插图（图片生成模式）。</p></div>`;
+  }
+  return "";
+}
+
+function renderMain(){
+  const s=steps[state.cur];
+  document.getElementById("st-title").textContent=`步骤 ${s.n} · ${s.name}`;
+  document.getElementById("st-desc").textContent=s.desc;
+  document.getElementById("st-prog-text").textContent=`进度 ${s.prog}%`;
+  document.getElementById("st-bar").style.width=s.prog+"%";
+  document.getElementById("stage").innerHTML=stageHTML(s);
+  const gate=document.getElementById("gate");
+  const done=state.locked.includes(state.cur);
+  gate.classList.toggle("done",done);
+  document.getElementById("gate-title").textContent=done?"✓ 已锁定 — 该步骤已通过审批门":"⏸ 审批门 — 本步骤已暂停，等待你的预览与建议";
+  document.getElementById("gate-hint").textContent=done?"点击侧栏下一步继续；本步骤产物已按版本归档，可随时回退。":"直接用自然语言给建议即可，我会先给出修订计划，确认后再执行，不会浪费算力。";
+  document.querySelectorAll("#gate .btn").forEach(b=>b.style.display=done?"none":"");
+}
+
+function logAct(t){
+  const d=new Date();const ts=d.toTimeString().slice(0,8);
+  const log=document.getElementById("trace-log");
+  const line=document.createElement("div");
+  line.innerHTML=`${ts}  <b>${mode==="video"?"V":"C"}-${steps[state.cur].n}</b>  ${t}`;
+  log.prepend(line);
+  document.getElementById("trace").classList.add("open");
+}
+
+function applyFeedback(){
+  const v=document.getElementById("fb").value.trim();
+  if(!v){alert("请先在输入框写下你的建议");return;}
+  logAct("用户建议 → "+v);
+  logAct("已生成修订计划：改动 2 项参数 / 重抽 2 项 —— 请确认后执行（两段式，防误解浪费算力）");
+  document.getElementById("btn-confirm").style.display="inline-block";
+  document.getElementById("fb").value="";
+}
+function confirmPlan(){
+  document.getElementById("btn-confirm").style.display="none";
+  logAct("用户确认 → 执行修订计划：改参 2 项 / 重抽 2 项（缓存跳过其余）");
+  logAct("重新生成完成 → 回到审批门等待预览");
+  const s=steps[state.cur];s.prog=Math.min(100,s.prog+10);renderAll();
+}
+function lockStep(){
+  if(!state.locked.includes(state.cur))state.locked.push(state.cur);
+  if(steps[state.cur].st!=="done")steps[state.cur].st="done";
+  if(state.cur<steps.length-1&&steps[state.cur+1].st==="idle")steps[state.cur+1].st="wait";
+  logAct("审批通过 → 锁定，解锁下一步");
+  if(state.cur<steps.length-1)state.cur++;
+  renderAll();
+}
+
+/* 模式切换 */
+document.querySelectorAll(".seg").forEach(el=>el.onclick=()=>{
+  if(el.dataset.mode===mode)return;
+  mode=el.dataset.mode;
+  document.querySelectorAll(".seg").forEach(x=>x.classList.toggle("on",x===el));
+  steps=mode==="video"?stepsVideo:stepsComic;
+  document.getElementById("side-mode").textContent=mode==="video"?"视频分支":"漫画分支";
+  state.cur=3;state.locked=[0,1,2];
+  renderAll();
+  logAct(mode==="video"?"切换至视频成片模式（共享前段 + V 分支）":"切换至漫画成片模式（共享前段 + C 分支），角色资产与视频分支共享");
+});
+
+/* 插件页 */
+const plugs=[
+ ["视频 · 续写引擎","meituan-longcat/LongCat-Video","13.6B · 分钟级长视频续写","MIT"],["视频 · L3 主力（24GB 内）","Wan-AI/Wan2.2-TI2V-5B","720p 全功能 I2V · Apache-2.0","Apache-2.0"],
+ ["视频 · L3 旗舰","Wan-AI/Wan2.2-I2V-A14B","首尾帧驱动 · 画质第一梯队","Apache-2.0"],["视频 · L3 长镜头","lllyasviel/FramePack","6GB 显存 · 60~120s","Apache-2.0"],
+ ["L2 深度视差","depth-anything/Depth-Anything-V2","Kage 式低成本立体感","Apache-2.0"],["剧本 LLM","EVA-UNIT-01/EVA-Qwen2.5-32B-v0.2","无审查 · Qwen 底 · 中文强","开源微调"],
+ ["剧本 LLM 轻量备选","huihui-ai/Qwen2.5-14B-abliterated","8~12GB 档 · 拒绝消融","开源微调"],
+ ["漫画理解 VLM","fancyfeast/llama-joycaption-beta-one-hf-llava","无审查图注 · SFW/NSFW 对等","开源微调"],
+ ["动漫画面主引擎","Laxhar/noobai-XL-vPred-1.0","Danbooru 全量标签 · v-pred","FAIPL-1.0-SD（非商用）"],
+ ["写实画面","Qwen-Image-2.1（社区 abliterated GGUF）","多参考编辑 · 中文文字渲染较好","开源（社区量化）"],
+ ["TTS","RVC-Boss/GPT-SoVITS","少样本音色克隆","MIT"],["口型同步","meituan-longcat/LongCat-Video-Avatar","Whisper 唇形同步 · 支持动漫","MIT"],
+ ["对白文字排版","本地排版引擎（非模型）","气泡留白检测 + 中文直排烘焙","内置组件"],
+];
+document.getElementById("plug-stage").innerHTML=plugs.map(p=>
+ `<div class="plug"><div><div class="pn">${p[0]}</div><div class="pd">${p[1]} · ${p[2]}</div></div>
+  <span class="lic ${p[3].includes("非商用")?"nc":""}">${p[3]}</span>
+  <select><option>启用</option><option>停用</option></select></div>`).join("")+
+ `<p style="color:var(--muted);font-size:12px;max-width:760px">许可证标注「非商用」的模型仅限个人使用；按角色整理的完整矩阵与集成口径 Top 5 见《总体设计方案 v2》第 5 节。模型均不随工具自动下载，由用户自行决定并承担合规责任。</p>`;
+
+/* tabs */
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));t.classList.add("on");
+  document.getElementById("view-work").style.display=t.dataset.tab==="work"?"flex":"none";
+  document.getElementById("view-plugin").style.display=t.dataset.tab==="plugin"?"block":"none";
+  if(t.dataset.tab==="trace-tab")document.getElementById("trace").classList.add("open");
+});
+document.getElementById("auto").onchange=e=>{logAct(e.target.checked?"自动模式开启：后续步骤将跳过审批门直接运行":"自动模式关闭");};
+
+function renderAll(){renderSteps();renderMain();}
+renderAll();
+logAct("会话恢复：项目《雪夜灯客》载入 v0.4（dual 模式），当前停在步骤 04 审批门");
+</script>
+</body>
+</html>
